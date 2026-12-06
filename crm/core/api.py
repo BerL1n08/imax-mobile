@@ -6,17 +6,27 @@ from django.core.cache import cache
 from django.http import HttpResponse, JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 
-from .models import Lead, normalize_phone
+from .models import Lead, Product, normalize_phone
+from .notify import notify_new_lead
 
 MAX_BODY = 10_000          # bayt
 RATE_LIMIT = 5             # bitta IP dan ...
 RATE_WINDOW = 10 * 60      # ... 10 daqiqada
 
 
+def client_ip(request):
+    """Nginx ortida ishlaganda haqiqiy IP X-Real-IP sarlavhasida keladi."""
+    if settings.CRM_BEHIND_PROXY:
+        real = request.headers.get("X-Real-IP", "").strip()
+        if real:
+            return real
+    return request.META.get("REMOTE_ADDR", "")
+
+
 def _cors(response, origin):
     if origin and origin in settings.CRM_SITE_ORIGINS:
         response["Access-Control-Allow-Origin"] = origin
-        response["Access-Control-Allow-Methods"] = "POST, OPTIONS"
+        response["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
         response["Access-Control-Allow-Headers"] = "Content-Type"
         response["Vary"] = "Origin"
     return response
@@ -52,7 +62,7 @@ def lead_create(request):
     if len(request.body) > MAX_BODY:
         return _error("So'rov juda katta", origin, 413)
 
-    ip = request.META.get("REMOTE_ADDR", "")
+    ip = client_ip(request)
     key = f"lead-rate:{ip}"
     hits = cache.get(key, 0)
     if hits >= RATE_LIMIT:
@@ -85,4 +95,40 @@ def lead_create(request):
         cart=_clean_cart(data.get("cart")),
         source="site",
     )
+    notify_new_lead(lead)
     return _cors(JsonResponse({"ok": True, "id": lead.pk}, status=201), origin)
+
+
+def products(request):
+    """Saytdagi katalog: faqat sotuvdagi va saytda ko'rsatiladigan mahsulotlar.
+
+    Ochiq ma'lumot (narx, rasm), shuning uchun har qanday saytdan o'qish mumkin.
+    Tannarx va aniq qoldiq berilmaydi — faqat "bor / yo'q".
+    """
+    if request.method not in ("GET", "HEAD", "OPTIONS"):
+        return JsonResponse({"ok": False, "error": "Faqat GET"}, status=405)
+    origin = request.headers.get("Origin")
+    qs = (Product.objects.filter(is_active=True, show_on_site=True)
+          .select_related("category").order_by("-is_new", "name"))
+    items = []
+    for p in qs:
+        img = p.image_src
+        if img and img.startswith("/"):
+            img = request.build_absolute_uri(img)
+        items.append({
+            "id": p.site_id,
+            "name": p.name,
+            "cat": p.category.slug,
+            "img": img,
+            "price": p.price,
+            "old": p.old_price if p.discount_percent else None,
+            "rating": float(p.rating),
+            "reviews": p.reviews_count,
+            "tag": p.site_tag,
+            "isNew": p.is_new,
+            "inStock": p.stock > 0,
+        })
+    response = JsonResponse({"ok": True, "products": items})
+    response["Access-Control-Allow-Origin"] = "*"
+    response["Cache-Control"] = "public, max-age=60"
+    return response

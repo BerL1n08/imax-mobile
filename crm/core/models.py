@@ -5,8 +5,9 @@ Pul summalari butun so'mda saqlanadi (tiyinsiz), shuning uchun PositiveBigIntege
 import re
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models, transaction
-from django.db.models import F, Sum
+from django.db.models import F, Max, Sum
 from django.urls import reverse
 
 
@@ -48,11 +49,20 @@ class Product(models.Model):
     site_id = models.PositiveIntegerField("Saytdagi ID", null=True, blank=True, unique=True,
                                           help_text="Do'kon saytidagi mahsulot raqami (savatni bog'lash uchun)")
     price = models.PositiveBigIntegerField("Sotuv narxi (so'm)")
+    old_price = models.PositiveBigIntegerField("Eski narx (so'm)", null=True, blank=True,
+                                               help_text="To'ldirilsa, saytda ustidan chizilib, chegirma % ko'rsatiladi")
     cost_price = models.PositiveBigIntegerField("Tannarx (so'm)", default=0)
     stock = models.IntegerField("Qoldiq (dona)", default=0)
     min_stock = models.PositiveIntegerField("Minimal qoldiq", default=5,
                                             help_text="Qoldiq shundan kam bo'lsa ogohlantiriladi")
-    image_url = models.URLField("Rasm havolasi", blank=True)
+    image = models.ImageField("Rasm (yuklash)", upload_to="products/", blank=True)
+    image_url = models.URLField("Rasm havolasi", blank=True,
+                                help_text="Rasm yuklanmagan bo'lsa, shu havoladagi rasm ishlatiladi")
+    is_new = models.BooleanField("Saytda \"Yangi\" belgisi", default=False)
+    rating = models.DecimalField("Saytdagi reyting", max_digits=2, decimal_places=1, default=5,
+                                 validators=[MinValueValidator(0), MaxValueValidator(5)])
+    reviews_count = models.PositiveIntegerField("Sharhlar soni", default=0)
+    show_on_site = models.BooleanField("Saytda ko'rsatish", default=True)
     is_active = models.BooleanField("Sotuvda", default=True)
     created_at = models.DateTimeField("Qo'shilgan", auto_now_add=True)
 
@@ -63,6 +73,29 @@ class Product(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        # Saytdagi savat mahsulotni site_id bo'yicha taniydi, shuning uchun u doim bo'lishi kerak
+        if self.site_id is None:
+            last = Product.objects.aggregate(m=Max("site_id"))["m"] or 0
+            self.site_id = last + 1
+        super().save(*args, **kwargs)
+
+    @property
+    def image_src(self):
+        return self.image.url if self.image else self.image_url
+
+    @property
+    def discount_percent(self):
+        if self.old_price and self.old_price > self.price:
+            return round((self.old_price - self.price) * 100 / self.old_price)
+        return 0
+
+    @property
+    def site_tag(self):
+        if self.is_new:
+            return "Yangi"
+        return f"-{self.discount_percent}%" if self.discount_percent else ""
 
     @property
     def is_low_stock(self):

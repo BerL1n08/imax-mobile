@@ -41,8 +41,16 @@ class CustomerForm(StyledMixin, forms.ModelForm):
 class ProductForm(StyledMixin, forms.ModelForm):
     class Meta:
         model = Product
-        fields = ["name", "sku", "category", "price", "cost_price", "stock", "min_stock",
-                  "site_id", "image_url", "is_active"]
+        fields = ["name", "sku", "category", "price", "old_price", "cost_price", "stock", "min_stock",
+                  "image", "image_url", "is_new", "rating", "reviews_count", "site_id",
+                  "show_on_site", "is_active"]
+        widgets = {"image": forms.ClearableFileInput(attrs={"accept": "image/*"})}
+
+    def clean_image(self):
+        img = self.cleaned_data.get("image")
+        if img and hasattr(img, "size") and img.size > 3 * 1024 * 1024:
+            raise forms.ValidationError("Rasm 3 MB dan katta bo'lmasin.")
+        return img
 
 
 class CategoryForm(StyledMixin, forms.ModelForm):

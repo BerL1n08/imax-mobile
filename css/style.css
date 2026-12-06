@@ -441,6 +441,9 @@ body.menu-open .header { z-index: 95; }
 .product__tag, .product__fav { z-index: 2; }
 .product__tag { position: absolute; top: 10px; left: 10px; padding: 3px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 700; color: #fff; background: var(--orange); }
 .product__tag--new { background: var(--green); }
+.product__tag--out { background: #6b7280; }
+.product--out .product__img img { filter: grayscale(1); opacity: .6; }
+.add-btn:disabled, .add-btn:disabled:hover { opacity: .35; cursor: not-allowed; transform: none; background: var(--surface-2); color: var(--muted); }
 .product__fav { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--muted); box-shadow: 0 4px 12px rgba(0, 0, 0, .12); transition: color .2s, transform .2s; }
 .product__fav svg { width: 18px; height: 18px; }
 .product__fav:hover { transform: scale(1.1); color: #e5484d; }

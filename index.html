@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- IMax CRM manzili: mahsulotlar shu yerdan olinadi, arizalar shu yerga yuboriladi.
+       Serverga chiqarganda o'zgartiring, masalan https://crm.imaxmobile.uz -->
+  <meta name="imax-crm" content="http://127.0.0.1:8000">
   <title>IMax Mobile — Premium mobil aksessuarlar</title>
   <meta name="description" content="IMax Mobile — g'iloflar, quvvatlagichlar, quloqchinlar va boshqa premium mobil aksessuarlar. O'zbekiston bo'ylab yetkazib berish.">
   <meta name="theme-color" content="#0b0d11">
@@ -471,8 +474,7 @@
         </div>
       </div>
 
-      <!-- data-api: arizalar shu CRM manziliga yuboriladi (serverga chiqarganda o'zgartiring) -->
-      <form class="contact__form reveal" id="contactForm" novalidate data-api="http://127.0.0.1:8000/api/leads/">
+      <form class="contact__form reveal" id="contactForm" novalidate>
         <h3>Ariza qoldiring</h3>
         <p>Operatorimiz 10 daqiqa ichida siz bilan bog'lanadi.</p>
         <div class="field">

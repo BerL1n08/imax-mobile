@@ -21,4 +21,5 @@ urlpatterns = [
     path("orders/<int:pk>/edit/", views.order_edit, name="order_edit"),
     path("orders/<int:pk>/status/", views.order_status, name="order_status"),
     path("api/leads/", api.lead_create, name="api_lead_create"),
+    path("api/products/", api.products, name="api_products"),
 ]

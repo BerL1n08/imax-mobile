@@ -6,3 +6,5 @@ __pycache__/
 *.pyc
 crm/db.sqlite3
 crm/staticfiles/
+crm/media/
+crm/.env

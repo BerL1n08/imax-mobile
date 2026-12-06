@@ -28,7 +28,7 @@
       <tbody>
       {% for p in page %}
         <tr{% if not p.is_active %} style="opacity:.55"{% endif %}>
-          <td><div class="cell-prod">{% if p.image_url %}<img class="thumb" src="{{ p.image_url }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}<div><div style="font-weight:600">{{ p.name }}</div><div class="muted small">{{ p.sku }}{% if not p.is_active %} · sotuvda emas{% endif %}</div></div></div></td>
+          <td><div class="cell-prod">{% if p.image_src %}<img class="thumb" src="{{ p.image_src }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}<div><div style="font-weight:600">{{ p.name }}</div><div class="muted small">{{ p.sku }}{% if not p.is_active %} · sotuvda emas{% endif %}</div></div></div></td>
           <td class="hide-sm">{{ p.category }}</td>
           <td class="r num"><strong>{{ p.price|som }}</strong></td>
           <td class="r num muted hide-sm">{{ p.cost_price|som }}</td>

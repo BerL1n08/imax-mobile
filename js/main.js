@@ -7,10 +7,16 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const fmt = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  /* ---------- Mahsulotlar ro'yxati (shu yerdan tahrirlang) ---------- */
-  const IMG = (id, w = 500) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&h=${w}&q=75`;
-  const PRODUCTS = [
+  // IMax CRM manzili (index.html dagi <meta name="imax-crm">)
+  const CRM = ((document.querySelector('meta[name="imax-crm"]') || {}).content || "").replace(/\/+$/, "");
+
+  /* ---------- Mahsulotlar ro'yxati ----------
+     Asosiy manba — IMax CRM (/api/products/). Quyidagi ro'yxat faqat zaxira:
+     CRM vaqtincha ishlamasa, sayt shu ro'yxat bilan ochiladi. */
+  const IMG = (src, w = 500) => !src ? "" : /^https?:\/\//.test(src) ? src.replace(/([?&]w=)\d+/, `$1${w}`).replace(/([?&]h=)\d+/, `$1${w}`) : `https://images.unsplash.com/${src}?auto=format&fit=crop&w=${w}&h=${w}&q=75`;
+  let PRODUCTS = [
     { id: 1,  name: "iPhone 16 Pro Max uchun MagSafe g'ilof",  cat: "cases",      img: "photo-1760443728263-e77345f61eb8", price: 249000, old: 349000,  rating: 4.9, reviews: 482, tag: "-29%" },
     { id: 2,  name: "20W tez quvvatlagich (USB-C)",             cat: "charging",   img: "photo-1583863788434-e58a36330cf0", price: 199000, old: 249000,  rating: 4.8, reviews: 368, tag: "-20%" },
     { id: 3,  name: "USB-C kabel, to'qima (1.5 m)",            cat: "charging",   img: "photo-1595756630452-736bc8ef3693", price: 99000,  old: 149000,  rating: 4.7, reviews: 521, tag: "-34%" },
@@ -148,21 +154,23 @@
 
   function productCard(p, i) {
     const fav = favs.includes(p.id);
+    const out = p.inStock === false;
+    const tag = out ? "Sotuvda yo'q" : p.tag;
     return `
-      <article class="product" style="animation-delay:${i * 40}ms">
+      <article class="product${out ? " product--out" : ""}" style="animation-delay:${i * 40}ms">
         <div class="product__img">
-          <span class="product__tag${p.isNew ? " product__tag--new" : ""}">${p.tag}</span>
+          ${tag ? `<span class="product__tag${p.isNew && !out ? " product__tag--new" : ""}${out ? " product__tag--out" : ""}">${esc(tag)}</span>` : ""}
           <button class="product__fav${fav ? " on" : ""}" data-fav="${p.id}" aria-label="Sevimlilarga qo'shish"><svg><use href="#u-heart"/></svg></button>
-          <img src="${IMG(p.img)}" alt="${p.name}" loading="lazy" width="500" height="500">
+          <img src="${esc(IMG(p.img))}" alt="${esc(p.name)}" loading="lazy" width="500" height="500">
         </div>
-        <h3 class="product__name">${p.name}</h3>
-        <div class="product__rating"><span class="stars">${stars(p.rating)}</span>(${p.reviews})</div>
+        <h3 class="product__name">${esc(p.name)}</h3>
+        ${p.reviews ? `<div class="product__rating"><span class="stars">${stars(p.rating)}</span>(${p.reviews})</div>` : ""}
         <div class="product__bottom">
           <div class="product__price">
             <strong>${fmt(p.price)} so'm</strong>
-            <s>${fmt(p.old)} so'm</s>
+            ${p.old ? `<s>${fmt(p.old)} so'm</s>` : ""}
           </div>
-          <button class="add-btn" data-add="${p.id}" aria-label="Savatga qo'shish"><svg><use href="#u-cart"/></svg></button>
+          <button class="add-btn" data-add="${p.id}" aria-label="Savatga qo'shish"${out ? " disabled" : ""}><svg><use href="#u-cart"/></svg></button>
         </div>
       </article>`;
   }
@@ -249,6 +257,8 @@
   overlay.addEventListener("click", () => { closeCart(); closeMenu(); });
 
   function addToCart(id) {
+    const prod = PRODUCTS.find((x) => x.id === id);
+    if (!prod || prod.inStock === false) { toast("Bu mahsulot hozir sotuvda yo'q"); return; }
     const item = cartItems.find((x) => x.id === id);
     if (item) item.qty++; else cartItems.push({ id, qty: 1 });
     saveCart();
@@ -285,9 +295,9 @@
       if (!p) return "";
       return `
         <div class="cart-item">
-          <div class="cart-item__img"><img src="${IMG(p.img, 160)}" alt="" width="70" height="70"></div>
+          <div class="cart-item__img"><img src="${esc(IMG(p.img, 160))}" alt="" width="70" height="70"></div>
           <div>
-            <h4>${p.name}</h4>
+            <h4>${esc(p.name)}</h4>
             <div class="cart-item__price">${fmt(p.price)} so'm</div>
             <div class="qty"><button data-dec="${p.id}" aria-label="Kamaytirish">−</button><span>${x.qty}</span><button data-inc="${p.id}" aria-label="Ko'paytirish">+</button></div>
           </div>
@@ -481,7 +491,7 @@
     formMsg.className = "form-msg";
     formMsg.textContent = "Yuborilmoqda...";
     try {
-      const res = await fetch(form.dataset.api, {
+      const res = await fetch(`${CRM}/api/leads/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -553,6 +563,31 @@
     $$(".reveal").forEach((el) => el.classList.add("in"));
     $$("[data-count]").forEach(countUp);
   }
+
+  /* ---------- Mahsulotlarni CRM dan yuklash ---------- */
+  async function loadProducts() {
+    if (!CRM) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 6000);
+    try {
+      const res = await fetch(`${CRM}/api/products/`, { signal: ctrl.signal });
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.products) || !data.products.length) return;
+      PRODUCTS = data.products;
+      // Savatda o'chirilgan mahsulotlar qolib ketmasin
+      const before = cartItems.length;
+      cartItems = cartItems.filter((x) => PRODUCTS.some((p) => p.id === x.id));
+      if (cartItems.length !== before) store.set("imax_cart", cartItems);
+      renderProducts();
+      renderCart();
+      updateFormCart();
+    } catch (e) {
+      /* CRM javob bermasa — zaxira ro'yxat bilan qolamiz */
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  loadProducts();
 
   $("#year").textContent = new Date().getFullYear();
 })();

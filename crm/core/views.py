@@ -190,7 +190,7 @@ def customer_detail(request, pk):
 
 
 def _model_form(request, form_class, instance, title, back_url):
-    form = form_class(request.POST or None, instance=instance)
+    form = form_class(request.POST or None, request.FILES or None, instance=instance)
     if request.method == "POST" and form.is_valid():
         obj = form.save()
         messages.success(request, "Saqlandi.")

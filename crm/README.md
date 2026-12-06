@@ -55,24 +55,22 @@ Admin panelga kirish uchun xodimda `is_staff` belgisi bo'lishi kerak.
 
 ## Do'kon sayti bilan bog'lanish
 
-Saytdagi "Ariza qoldiring" formasi `POST /api/leads/` ga yuboradi (manzil `index.html`dagi `data-api` atributida).
-Savatdagi mahsulotlar ham birga keladi va CRMdagi mahsulotlarga `site_id` (saytdagi `PRODUCTS[].id`) orqali bog'lanadi.
+CRM manzili saytning `index.html` faylidagi `<meta name="imax-crm" content="...">` qatorida.
 
-Himoya: faqat `CRM_SITE_ORIGINS`dagi saytlardan qabul qilinadi, bitta IP dan 10 daqiqada 5 ta ariza, bot-tuzoq maydoni, maydon uzunligi cheklangan.
+- **Mahsulotlar:** sayt katalogni `GET /api/products/` dan oladi. CRMda narx, eski narx, rasm, "Yangi" belgisi
+  yoki qoldiq o'zgarsa, saytda ham o'zgaradi (1 daqiqagacha kesh). Qoldig'i 0 bo'lgan mahsulot "Sotuvda yo'q" bo'lib ko'rinadi.
+  "Saytda ko'rsatish" belgisi olib tashlangan mahsulot saytda chiqmaydi. CRM ishlamay qolsa, sayt `main.js`dagi zaxira ro'yxat bilan ochiladi.
+- **Arizalar:** "Ariza qoldiring" formasi savat bilan birga `POST /api/leads/` ga yuboradi.
+  Himoya: faqat `CRM_SITE_ORIGINS`dagi saytlardan, bitta IP dan 10 daqiqada 5 ta ariza, bot-tuzoq maydoni.
+- **Telegram:** `.env`da `TELEGRAM_BOT_TOKEN` va `TELEGRAM_CHAT_ID` bo'lsa, har bir yangi ariza guruhga keladi.
+  Tekshirish: `python manage.py test_telegram`.
 
-## Serverga chiqarish (production)
+Saytda yangi kategoriya filtri kerak bo'lsa, `index.html`dagi tugmalarga CRMdagi kategoriya kodini (`slug`) qo'shing.
 
-Muhit o'zgaruvchilari:
+## Serverga chiqarish
 
-```
-DJANGO_DEBUG=0
-DJANGO_SECRET_KEY=<uzun tasodifiy kalit>
-DJANGO_ALLOWED_HOSTS=crm.imaxmobile.uz
-CRM_SITE_ORIGINS=https://imaxmobile.uz
-```
-
-So'ng `python manage.py collectstatic`, gunicorn/waitress + nginx, HTTPS. Saytdagi `data-api`ni yangi manzilga almashtiring.
-Ko'p xodim bir vaqtda ishlaydigan bo'lsa, `config/settings.py`dagi `DATABASES`ni PostgreSQLga o'tkazing.
+Qadamma-qadam qo'llanma: [deploy/DEPLOY.md](deploy/DEPLOY.md) — PostgreSQL, gunicorn, nginx, HTTPS, har kungi zaxira nusxa.
+Sozlamalar namunasi: [.env.example](.env.example).
 
 ## Testlar
 

@@ -4,12 +4,12 @@
 <div class="page-head">
   <div><div class="crumbs"><a href="{{ back_url }}">← Orqaga</a></div><h1>{{ title }}</h1></div>
 </div>
-<form method="post" class="card form-card"><div class="card__body" style="padding-top:18px">
+<form method="post" class="card form-card" enctype="multipart/form-data"><div class="card__body" style="padding-top:18px">
   {% csrf_token %}
   {% for e in form.non_field_errors %}<ul class="messages"><li class="msg msg--error">{{ e }}</li></ul>{% endfor %}
   <div class="fields">
     {% for field in form %}
-      {% if field.field.widget.input_type == 'textarea' or field.name == 'name' or field.name == 'full_name' or field.name == 'address' or field.name == 'image_url' %}
+      {% if field.field.widget.input_type == 'textarea' or field.name == 'name' or field.name == 'full_name' or field.name == 'address' or field.name == 'image_url' or field.name == 'image' %}
         {% include "core/_field.html" with wide=True %}
       {% else %}
         {% include "core/_field.html" %}

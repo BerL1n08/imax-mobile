@@ -14,7 +14,7 @@ from django.utils import timezone
 from core.models import Category, Customer, Lead, Order, OrderItem, Product
 from core.roles import setup_roles
 
-IMG = "https://images.unsplash.com/{}?auto=format&fit=crop&w=160&h=160&q=70"
+IMG = "https://images.unsplash.com/{}?auto=format&fit=crop&w=500&h=500&q=75"
 
 CATEGORIES = [
     ("cases", "G'iloflar"), ("protection", "Himoya oynasi"), ("charging", "Quvvatlash"),
@@ -23,18 +23,19 @@ CATEGORIES = [
 
 # Do'kon saytidagi (js/main.js) mahsulotlar bilan bir xil: site_id = saytdagi id
 PRODUCTS = [
-    (1, "iPhone 16 Pro Max uchun MagSafe g'ilof", "cases", "photo-1760443728263-e77345f61eb8", 249000),
-    (2, "20W tez quvvatlagich (USB-C)", "charging", "photo-1583863788434-e58a36330cf0", 199000),
-    (3, "USB-C kabel, to'qima (1.5 m)", "charging", "photo-1595756630452-736bc8ef3693", 99000),
-    (4, "Simsiz quloqchinlar (ANC, HiFi Sound)", "audio", "photo-1572569511254-d8f925fe2cbb", 349000),
-    (5, "Avtomobil ushlagichi (360° aylanadi)", "car", "photo-1764347923709-fc48487f2486", 129000),
-    (6, "Smart soat tasmasi (silikon)", "wearables", "photo-1546868871-7041f2a55e12", 149000),
-    (7, "Himoya oynasi 9H (to'liq ekran)", "protection", "photo-1784986717521-1171550e9208", 59000),
-    (8, "Powerbank 20 000 mAh (PD 22.5W)", "charging", "photo-1706275399494-fb26bbc5da63", 289000),
-    (9, "Simsiz quvvatlagich 15W", "charging", "photo-1591290619618-904f6dd935e3", 219000),
-    (10, "Simsiz naushnik (ANC, 40 soat)", "audio", "photo-1618366712010-f4ae9c647dcb", 599000),
-    (11, "Aqlli soat Series Pro (AMOLED)", "wearables", "photo-1579586337278-3befd40fd17a", 899000),
-    (12, "Silikon g'iloflar (turli ranglar)", "cases", "photo-1535157412991-2ef801c1748b", 179000),
+    # site_id, nomi, kategoriya, rasm, narx, eski narx, reyting, sharhlar, yangi
+    (1, "iPhone 16 Pro Max uchun MagSafe g'ilof", "cases", "photo-1760443728263-e77345f61eb8", 249000, 349000, 4.9, 482, False),
+    (2, "20W tez quvvatlagich (USB-C)", "charging", "photo-1583863788434-e58a36330cf0", 199000, 249000, 4.8, 368, False),
+    (3, "USB-C kabel, to'qima (1.5 m)", "charging", "photo-1595756630452-736bc8ef3693", 99000, 149000, 4.7, 521, False),
+    (4, "Simsiz quloqchinlar (ANC, HiFi Sound)", "audio", "photo-1572569511254-d8f925fe2cbb", 349000, 499000, 4.8, 674, False),
+    (5, "Avtomobil ushlagichi (360° aylanadi)", "car", "photo-1764347923709-fc48487f2486", 129000, 199000, 4.6, 312, False),
+    (6, "Smart soat tasmasi (silikon)", "wearables", "photo-1546868871-7041f2a55e12", 149000, 249000, 4.7, 264, False),
+    (7, "Himoya oynasi 9H (to'liq ekran)", "protection", "photo-1784986717521-1171550e9208", 59000, 89000, 4.8, 903, False),
+    (8, "Powerbank 20 000 mAh (PD 22.5W)", "charging", "photo-1706275399494-fb26bbc5da63", 289000, 399000, 4.9, 415, True),
+    (9, "Simsiz quvvatlagich 15W", "charging", "photo-1591290619618-904f6dd935e3", 219000, 299000, 4.6, 198, False),
+    (10, "Simsiz naushnik (ANC, 40 soat)", "audio", "photo-1618366712010-f4ae9c647dcb", 599000, 799000, 4.8, 287, True),
+    (11, "Aqlli soat Series Pro (AMOLED)", "wearables", "photo-1579586337278-3befd40fd17a", 899000, 1199000, 4.7, 156, False),
+    (12, "Silikon g'iloflar (turli ranglar)", "cases", "photo-1535157412991-2ef801c1748b", 179000, 229000, 4.7, 233, False),
 ]
 
 FIRST = ["Aziz", "Dilnoza", "Jasur", "Malika", "Sardor", "Nilufar", "Bekzod", "Gulnora", "Otabek",
@@ -92,10 +93,10 @@ class Command(BaseCommand):
 
         cats = {slug: Category.objects.create(slug=slug, name=name) for slug, name in CATEGORIES}
         products = []
-        for sid, name, cat, img, price in PRODUCTS:
+        for sid, name, cat, img, price, old, rating, reviews, is_new in PRODUCTS:
             products.append(Product.objects.create(
                 site_id=sid, name=name, sku=f"IMX-{cat[:3].upper()}-{sid:03d}", category=cats[cat],
-                price=price, cost_price=int(price * rng.uniform(.52, .66) / 1000) * 1000,
+                price=price, old_price=old, rating=rating, reviews_count=reviews, is_new=is_new, cost_price=int(price * rng.uniform(.52, .66) / 1000) * 1000,
                 stock=rng.randint(25, 90), min_stock=rng.choice([5, 8, 10]), image_url=IMG.format(img)))
 
         customers = []

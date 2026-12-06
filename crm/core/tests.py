@@ -151,3 +151,69 @@ class ViewTests(BaseCase):
         self.client.post(f"/orders/{order.pk}/edit/", data)
         self.p1.refresh_from_db()
         self.assertEqual(self.p1.stock, 9)
+
+
+class ProductsApiTests(BaseCase):
+    def test_lists_only_site_products_without_secrets(self):
+        self.p1.old_price = 150_000
+        self.p1.save()
+        Product.objects.filter(pk=self.p2.pk).update(stock=0)
+        Product.objects.create(name="Yashirin", sku="A3", category=self.p1.category, price=1,
+                               show_on_site=False)
+        r = self.client.get("/api/products/")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Access-Control-Allow-Origin"], "*")
+        items = {p["name"]: p for p in r.json()["products"]}
+        self.assertEqual(set(items), {"G'ilof", "Kabel"})
+        g = items["G'ilof"]
+        self.assertEqual((g["id"], g["cat"], g["price"], g["old"], g["tag"], g["inStock"]),
+                         (1, "cases", 100_000, 150_000, "-33%", True))
+        self.assertFalse(items["Kabel"]["inStock"])
+        self.assertNotIn("cost_price", g)
+        self.assertNotIn("stock", g)
+
+    def test_new_product_gets_site_id(self):
+        p = Product.objects.create(name="Yangi", sku="A9", category=self.p1.category, price=5)
+        self.assertEqual(p.site_id, 3)
+
+
+@override_settings(CRM_SITE_ORIGINS=[SITE], TELEGRAM_BOT_TOKEN="t", TELEGRAM_CHAT_ID="-1",
+                   CRM_BASE_URL="https://crm.test")
+class TelegramTests(BaseCase):
+    def test_message_contains_lead_and_cart(self):
+        from .notify import lead_message
+        lead = Lead.objects.create(name="Ali <b>", phone="+998911112233", topic="Buyurtma",
+                                   cart=[{"id": 1, "qty": 2}])
+        text = lead_message(lead)
+        self.assertIn("Ali &lt;b&gt;", text)  # HTML xavfsiz
+        self.assertIn("+998 91 111 22 33", text)
+        self.assertIn("G'ilof × 2", text)
+        self.assertIn("200 000 so'm", text)
+        self.assertIn(f"https://crm.test/leads/{lead.pk}/", text)
+
+    def test_api_sends_notification_after_commit(self):
+        from unittest import mock
+        with mock.patch("core.notify.send_telegram") as send, \
+                self.captureOnCommitCallbacks(execute=True):
+            r = self.client.post("/api/leads/", json.dumps({"name": "Ali", "phone": "+998911112233"}),
+                                 content_type="application/json", HTTP_ORIGIN=SITE)
+            self.assertEqual(r.status_code, 201)
+        import time
+        for _ in range(50):
+            if send.called:
+                break
+            time.sleep(0.02)
+        send.assert_called_once()
+        self.assertIn("Ali", send.call_args.args[0])
+
+
+class ProxyIpTests(BaseCase):
+    @override_settings(CRM_BEHIND_PROXY=True)
+    def test_rate_limit_uses_real_ip_behind_proxy(self):
+        def post(ip):
+            return self.client.post("/api/leads/", json.dumps({"name": "Ali", "phone": "+998911112233"}),
+                                    content_type="application/json", HTTP_ORIGIN=SITE, HTTP_X_REAL_IP=ip)
+        for _ in range(5):
+            self.assertEqual(post("1.1.1.1").status_code, 201)
+        self.assertEqual(post("1.1.1.1").status_code, 429)
+        self.assertEqual(post("2.2.2.2").status_code, 201)  # boshqa mijoz bloklanmaydi
