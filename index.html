@@ -471,7 +471,8 @@
         </div>
       </div>
 
-      <form class="contact__form reveal" id="contactForm" novalidate>
+      <!-- data-api: arizalar shu CRM manziliga yuboriladi (serverga chiqarganda o'zgartiring) -->
+      <form class="contact__form reveal" id="contactForm" novalidate data-api="http://127.0.0.1:8000/api/leads/">
         <h3>Ariza qoldiring</h3>
         <p>Operatorimiz 10 daqiqa ichida siz bilan bog'lanadi.</p>
         <div class="field">
@@ -485,6 +486,7 @@
         <div class="field">
           <label for="cTopic">Mavzu</label>
           <select id="cTopic" name="topic">
+            <option>Buyurtma berish</option>
             <option>Mahsulot haqida savol</option>
             <option>Muddatli to'lov</option>
             <option>Yetkazib berish</option>
@@ -495,6 +497,9 @@
           <label for="cMsg">Xabar</label>
           <textarea id="cMsg" name="message" rows="4" placeholder="Xabaringizni yozing..."></textarea>
         </div>
+        <!-- botlar uchun tuzoq: odamlar bu maydonni ko'rmaydi -->
+        <input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+        <p class="form-cart" id="formCart" hidden></p>
         <button type="submit" class="btn btn--primary btn--block">Yuborish <svg class="ico"><use href="#u-arrow"/></svg></button>
         <p class="form-msg" id="formMsg" role="status"></p>
       </form>

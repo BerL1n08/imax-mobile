@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}Buyurtma {{ order.number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'order_list' %}">← Buyurtmalar</a></div>
+    <h1>Buyurtma {{ order.number }} <span class="pill pill--{{ order.status }}" style="vertical-align:middle">{{ order.get_status_display }}</span></h1>
+    <p>{{ order.created_at|date:"d.m.Y H:i" }}{% if order.created_by %} · kiritdi: {{ order.created_by }}{% endif %}{% if order.lead %} · <a href="{{ order.lead.get_absolute_url }}" style="color:var(--orange)">saytdagi arizadan</a>{% endif %}</p>
+  </div>
+  {% if perms.core.change_order %}<a class="btn" href="{% url 'order_edit' order.pk %}"><svg class="i"><use href="#i-edit"/></svg>Tahrirlash</a>{% endif %}
+</div>
+
+<div class="grid grid--2">
+  <section class="card" style="align-self:start">
+    <div class="card__head"><h2>Mahsulotlar</h2></div>
+    <div class="table-wrap" style="margin-top:12px">
+      <table class="t">
+        <thead><tr><th>Mahsulot</th><th class="r">Narxi</th><th class="r">Soni</th><th class="r">Jami</th></tr></thead>
+        <tbody>
+        {% for i in items %}
+          <tr><td>{{ i.product.name }}<div class="muted small">{{ i.product.sku }}</div></td><td class="r num">{{ i.price|som }}</td><td class="r num">{{ i.quantity }}</td><td class="r num"><strong>{{ i.line_total|som }}</strong></td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="totals">
+      <div><span class="muted">Oraliq summa</span><span class="num">{{ order.subtotal|som }}</span></div>
+      {% if order.discount %}<div><span class="muted">Chegirma</span><span class="num">−{{ order.discount|som }}</span></div>{% endif %}
+      <div class="grand"><span>Jami</span><span class="num">{{ order.total|som }}</span></div>
+      {% if perms.core.change_product or user.is_superuser %}<div class="small"><span class="muted">Foyda</span><span class="num">{{ order.profit|som }}</span></div>{% endif %}
+    </div>
+  </section>
+
+  <div class="grid" style="align-content:start">
+    {% if perms.core.change_order %}
+    <section class="card">
+      <div class="card__head"><h2>Holatni o'zgartirish</h2></div>
+      <form method="post" action="{% url 'order_status' order.pk %}" class="card__body">{% csrf_token %}
+        <div class="status-form">
+          <select class="input" name="status" style="flex:1 1 160px">
+            {% for v, l in statuses %}<option value="{{ v }}"{% if order.status == v %} selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select>
+          <select class="input" name="is_paid" style="flex:1 1 140px">
+            <option value="0"{% if not order.is_paid %} selected{% endif %}>To'lanmagan</option>
+            <option value="1"{% if order.is_paid %} selected{% endif %}>To'langan</option>
+          </select>
+          <button class="btn btn--primary" type="submit">Saqlash</button>
+        </div>
+        <p class="muted small" style="margin:10px 0 0">"Tasdiqlandi" bo'lganda mahsulotlar ombordan ayiriladi, "Bekor qilindi"da qaytariladi.</p>
+      </form>
+    </section>
+    {% endif %}
+    <section class="card">
+      <div class="card__head"><h2>Mijoz va yetkazish</h2></div>
+      <div class="card__body">
+        <dl class="dl">
+          <dt>Mijoz</dt><dd><a class="link" href="{{ order.customer.get_absolute_url }}" style="font-weight:600">{{ order.customer.full_name }}</a></dd>
+          <dt>Telefon</dt><dd class="num"><a href="tel:{{ order.customer.phone }}">{{ order.customer.phone_display }}</a></dd>
+          <dt>To'lov</dt><dd>{{ order.get_payment_method_display }} · {% if order.is_paid %}<span class="pill pill--paid">to'langan</span>{% else %}<span class="pill">to'lanmagan</span>{% endif %}</dd>
+          <dt>Manzil</dt><dd>{{ order.delivery_address|default:"Do'kondan olib ketadi" }}</dd>
+        </dl>
+        {% if order.note %}<div class="note-box" style="margin-top:14px">{{ order.note }}</div>{% endif %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

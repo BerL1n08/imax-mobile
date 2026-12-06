@@ -1,0 +1,132 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}Bosh sahifa{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Salom, {{ user.first_name|default:user.username }}!</h1>
+    <p>Bugungi holat va oylik ko'rsatkichlar</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    {% if perms.core.add_customer %}<a class="btn" href="{% url 'customer_create' %}"><svg class="i"><use href="#i-users"/></svg>Mijoz qo'shish</a>{% endif %}
+    {% if perms.core.add_order %}<a class="btn btn--primary" href="{% url 'order_create' %}"><svg class="i"><use href="#i-plus"/></svg>Yangi buyurtma</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid--kpi">
+  <div class="card kpi">
+    <div class="kpi__label"><svg class="i"><use href="#i-cash"/></svg>Bugungi savdo</div>
+    <div class="kpi__value num">{{ today_revenue|num }} <small>so'm</small></div>
+    <div class="kpi__sub">{{ today_orders }} ta buyurtma</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi__label"><svg class="i"><use href="#i-trend"/></svg>Oylik tushum</div>
+    <div class="kpi__value num">{{ month_revenue|num }} <small>so'm</small></div>
+    <div class="kpi__sub">{{ month_orders }} ta buyurtma</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi__label"><svg class="i"><use href="#i-trend"/></svg>Oylik sof foyda</div>
+    <div class="kpi__value num">{{ month_profit|num }} <small>so'm</small></div>
+    <div class="kpi__sub">tannarx va chegirmadan keyin</div>
+  </div>
+  <div class="card kpi">
+    <div class="kpi__label"><svg class="i"><use href="#i-inbox"/></svg>Yangi lidlar</div>
+    <div class="kpi__value num">{{ new_leads }}</div>
+    <div class="kpi__sub">Shu oy konversiya: {{ conversion }}% · Mijozlar: {{ customers_total }}</div>
+  </div>
+</div>
+
+<div class="grid grid--2">
+  <section class="card">
+    <div class="card__head"><h2>Oxirgi 14 kunlik savdo</h2><span class="muted small">so'm</span></div>
+    <div class="card__body">
+      <div class="bars">
+        {% for c in chart %}
+        <div class="bar{% if forloop.last %} bar--today{% endif %}">
+          <span class="bar__tip">{{ c.date|date:"d.m" }}: {{ c.value|num }}</span>
+          <div class="bar__fill" style="height:{{ c.pct|stringformat:'s' }}%"></div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="bars-x">{% for c in chart %}<span>{{ c.date|date:"d" }}</span>{% endfor %}</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h2>Buyurtma holatlari</h2>{% if perms.core.view_order %}<a href="{% url 'order_list' %}">Barchasi →</a>{% endif %}</div>
+    <div class="card__body">
+      <ul class="list">
+        {% for label, value, count in status_counts %}
+        <li><span class="pill pill--{{ value }}">{{ label }}</span><span class="list__main"></span><strong class="num">{{ count }}</strong></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid--2">
+  <section class="card">
+    <div class="card__head"><h2>So'nggi buyurtmalar</h2>{% if perms.core.view_order %}<a href="{% url 'order_list' %}">Barchasi →</a>{% endif %}</div>
+    <div class="card__body">
+      <ul class="list">
+        {% for o in recent_orders %}
+        <li>
+          <div class="list__main">
+            <div class="list__title"><a href="{{ o.get_absolute_url }}">{{ o.number }} · {{ o.customer.full_name }}</a></div>
+            <div class="list__sub">{{ o.created_at|date:"d.m.Y H:i" }} · {{ o.get_payment_method_display }}</div>
+          </div>
+          <span class="pill pill--{{ o.status }} hide-sm">{{ o.get_status_display }}</span>
+          <strong class="num">{{ o.total|som }}</strong>
+        </li>
+        {% empty %}<li class="empty">Hali buyurtma yo'q</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__head"><h2>Yangi lidlar</h2>{% if perms.core.view_lead %}<a href="{% url 'lead_list' %}">Barchasi →</a>{% endif %}</div>
+    <div class="card__body">
+      <ul class="list">
+        {% for l in recent_leads %}
+        <li>
+          <div class="list__main">
+            <div class="list__title"><a href="{{ l.get_absolute_url }}">{{ l.name }}</a></div>
+            <div class="list__sub">{{ l.phone_display }} · {{ l.topic|default:"—" }}</div>
+          </div>
+          <span class="muted small">{{ l.created_at|timesince }} oldin</span>
+        </li>
+        {% empty %}<li class="empty">Yangi ariza yo'q 🎉</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="grid grid--half">
+  <section class="card">
+    <div class="card__head"><h2>Shu oyning top mahsulotlari</h2></div>
+    <div class="card__body">
+      <ul class="list">
+        {% for p in top_products %}
+        <li>
+          <div class="list__main"><div class="list__title">{{ p.product__name }}</div><div class="list__sub">{{ p.qty }} dona sotildi</div></div>
+          <strong class="num">{{ p.revenue|som }}</strong>
+        </li>
+        {% empty %}<li class="empty">Shu oy savdo yo'q</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+  <section class="card">
+    <div class="card__head"><h2>Omborda kam qolgan</h2>{% if perms.core.view_product %}<a href="{% url 'product_list' %}?low=1">Barchasi →</a>{% endif %}</div>
+    <div class="card__body">
+      <ul class="list">
+        {% for p in low_stock %}
+        <li>
+          <div class="list__main"><div class="list__title">{{ p.name }}</div><div class="list__sub">Minimal: {{ p.min_stock }} dona</div></div>
+          <span class="pill pill--low">{{ p.stock }} dona</span>
+        </li>
+        {% empty %}<li class="empty">Hamma mahsulot yetarli ✅</li>{% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% load crm %}
+{% if page.paginator.num_pages > 1 %}
+<div class="pager">
+  <span>{{ page.start_index }}–{{ page.end_index }} / {{ page.paginator.count }}</span>
+  <div class="pager__btns">
+    {% if page.has_previous %}<a class="btn btn--sm" href="{% qs page=page.previous_page_number %}">← Oldingi</a>{% endif %}
+    {% if page.has_next %}<a class="btn btn--sm" href="{% qs page=page.next_page_number %}">Keyingi →</a>{% endif %}
+  </div>
+</div>
+{% elif page.paginator.count %}
+<div class="pager"><span>Jami: {{ page.paginator.count }}</span></div>
+{% endif %}

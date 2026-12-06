@@ -1,0 +1,61 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}{{ customer.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'customer_list' %}">← Mijozlar</a></div>
+    <h1>{{ customer.full_name }}</h1>
+    <p>Mijoz {{ customer.created_at|date:"d.m.Y" }} dan beri · {{ customer.get_source_display }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="tel:{{ customer.phone }}"><svg class="i"><use href="#i-phone"/></svg>{{ customer.phone_display }}</a>
+    {% if perms.core.change_customer %}<a class="btn" href="{% url 'customer_edit' customer.pk %}"><svg class="i"><use href="#i-edit"/></svg>Tahrirlash</a>{% endif %}
+    {% if perms.core.add_order %}<a class="btn btn--primary" href="{% url 'order_create' %}?customer={{ customer.pk }}"><svg class="i"><use href="#i-plus"/></svg>Buyurtma</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid grid--kpi">
+  <div class="card kpi"><div class="kpi__label">Jami xaridlar</div><div class="kpi__value num">{{ customer.total_spent|num }} <small>so'm</small></div></div>
+  <div class="card kpi"><div class="kpi__label">Buyurtmalar soni</div><div class="kpi__value num">{{ orders|length }}</div></div>
+  <div class="card kpi"><div class="kpi__label">Oxirgi buyurtma</div><div class="kpi__value" style="font-size:18px">{% with orders|first as o %}{% if o %}{{ o.created_at|date:"d.m.Y" }}{% else %}—{% endif %}{% endwith %}</div></div>
+  <div class="card kpi"><div class="kpi__label">Manzil</div><div class="kpi__value" style="font-size:15px;font-weight:600">{{ customer.address|default:"—" }}</div></div>
+</div>
+
+<div class="grid grid--2">
+  <section class="card">
+    <div class="card__head"><h2>Xaridlar tarixi</h2></div>
+    <div class="table-wrap" style="margin-top:12px">
+      <table class="t">
+        <thead><tr><th>Buyurtma</th><th class="hide-sm">Mahsulotlar</th><th>Holati</th><th class="r">Summa</th></tr></thead>
+        <tbody>
+        {% for o in orders %}
+          <tr>
+            <td><a class="link" href="{{ o.get_absolute_url }}">{{ o.number }}</a><div class="muted small">{{ o.created_at|date:"d.m.Y" }}</div></td>
+            <td class="hide-sm small">{% for i in o.items.all %}{{ i.product.name }} ×{{ i.quantity }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+            <td><span class="pill pill--{{ o.status }}">{{ o.get_status_display }}</span></td>
+            <td class="r num"><strong>{{ o.total|som }}</strong></td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="4" class="empty">Hali xarid qilmagan</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <div class="grid" style="align-content:start">
+    <section class="card">
+      <div class="card__head"><h2>Izoh</h2></div>
+      <div class="card__body">{% if customer.note %}<div class="note-box">{{ customer.note }}</div>{% else %}<span class="muted">Izoh yo'q</span>{% endif %}</div>
+    </section>
+    {% if leads %}
+    <section class="card">
+      <div class="card__head"><h2>Arizalari</h2></div>
+      <div class="card__body"><ul class="list">
+        {% for l in leads %}<li><div class="list__main"><div class="list__title"><a href="{{ l.get_absolute_url }}">{{ l.topic|default:"Ariza" }}</a></div><div class="list__sub">{{ l.created_at|date:"d.m.Y H:i" }}</div></div><span class="pill pill--{{ l.status }}">{{ l.get_status_display }}</span></li>{% endfor %}
+      </ul></div>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

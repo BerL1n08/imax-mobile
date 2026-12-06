@@ -1,0 +1,66 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}Lid: {{ lead.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% url 'lead_list' %}">← Lidlar</a></div>
+    <h1>{{ lead.name }} <span class="pill pill--{{ lead.status }}" style="vertical-align:middle">{{ lead.get_status_display }}</span></h1>
+    <p>{{ lead.created_at|date:"d.m.Y H:i" }} · manba: {{ lead.source }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <a class="btn" href="tel:{{ lead.phone }}"><svg class="i"><use href="#i-phone"/></svg>Qo'ng'iroq qilish</a>
+    {% if lead.order %}
+      <a class="btn btn--primary" href="{{ lead.order.get_absolute_url }}">Buyurtma {{ lead.order.number }} →</a>
+    {% elif perms.core.add_order %}
+      <form method="post" action="{% url 'lead_convert' lead.pk %}">{% csrf_token %}
+        <button class="btn btn--primary" type="submit"><svg class="i"><use href="#i-plus"/></svg>{% if lines %}Buyurtmaga aylantirish{% else %}Mijoz qilib, buyurtma kiritish{% endif %}</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid--2">
+  <div class="grid" style="align-content:start">
+    <section class="card">
+      <div class="card__head"><h2>Ariza ma'lumotlari</h2></div>
+      <div class="card__body">
+        <dl class="dl">
+          <dt>Telefon</dt><dd class="num"><a href="tel:{{ lead.phone }}">{{ lead.phone_display }}</a></dd>
+          <dt>Mavzu</dt><dd>{{ lead.topic|default:"—" }}</dd>
+          <dt>Mijoz</dt><dd>{% if lead.customer %}<a class="link" href="{{ lead.customer.get_absolute_url }}">{{ lead.customer.full_name }}</a>{% elif existing_customer %}<a href="{{ existing_customer.get_absolute_url }}">Bazada bor: {{ existing_customer.full_name }}</a>{% else %}<span class="muted">Yangi mijoz</span>{% endif %}</dd>
+        </dl>
+        {% if lead.message %}<div class="note-box" style="margin-top:14px">{{ lead.message }}</div>{% endif %}
+      </div>
+    </section>
+    <section class="card">
+      <div class="card__head"><h2>Saytdagi savat</h2>{% if lines %}<strong class="num">{{ lead.cart_total|som }}</strong>{% endif %}</div>
+      <div class="card__body">
+        <ul class="list">
+          {% for ln in lines %}
+          <li>
+            <div class="list__main">
+              <div class="list__title">{% if ln.product %}{{ ln.product.name }}{% else %}<span class="muted">Saytdagi #{{ ln.site_id }} — CRMda topilmadi</span>{% endif %}</div>
+              <div class="list__sub">{{ ln.qty }} dona{% if ln.product %} × {{ ln.product.price|som }} · omborda {{ ln.product.stock }}{% endif %}</div>
+            </div>
+            <strong class="num">{{ ln.total|som }}</strong>
+          </li>
+          {% empty %}<li class="empty">Savat bo'sh — faqat savol yuborilgan</li>{% endfor %}
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" style="align-self:start">
+    <div class="card__head"><h2>Ishlov berish</h2></div>
+    <form method="post" class="card__body">{% csrf_token %}
+      <div class="fields" style="grid-template-columns:1fr">
+        {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+      </div>
+      {% if perms.core.change_lead %}
+      <div class="form-actions"><button class="btn btn--primary" type="submit">Saqlash</button></div>
+      {% endif %}
+    </form>
+  </section>
+</div>
+{% endblock %}

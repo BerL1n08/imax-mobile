@@ -1,0 +1,131 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <div class="crumbs"><a href="{% if order %}{{ order.get_absolute_url }}{% else %}{% url 'order_list' %}{% endif %}">← Orqaga</a></div>
+    <h1>{{ title }}</h1>
+  </div>
+</div>
+
+<form method="post" id="orderForm">{% csrf_token %}
+  {% for e in form.non_field_errors %}<ul class="messages"><li class="msg msg--error">{{ e }}</li></ul>{% endfor %}
+  <div class="grid grid--2">
+    <section class="card" style="align-self:start">
+      <div class="card__head"><h2>Mahsulotlar</h2>
+        <button type="button" class="btn btn--sm" id="addRow"><svg class="i"><use href="#i-plus"/></svg>Qator qo'shish</button>
+      </div>
+      {{ formset.management_form }}
+      {% for e in formset.non_form_errors %}<p class="err" style="color:var(--red);padding:8px 18px 0;margin:0">{{ e }}</p>{% endfor %}
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="t items-table">
+          <thead><tr><th>Mahsulot</th><th style="width:90px">Soni</th><th style="width:150px">Narxi (so'm)</th><th class="r">Jami</th><th></th></tr></thead>
+          <tbody id="rows">
+            {% for f in formset %}
+            <tr class="item-row{% if f.DELETE.value %} is-deleted{% endif %}"{% if f.DELETE.value %} hidden{% endif %}>
+              <td>{{ f.id }}{{ f.product }}{% for e in f.product.errors %}<p class="err">{{ e }}</p>{% endfor %}</td>
+              <td>{{ f.quantity }}{% for e in f.quantity.errors %}<p class="err">{{ e }}</p>{% endfor %}</td>
+              <td>{{ f.price }}</td>
+              <td class="line-total num">0</td>
+              <td class="del-cell">{% if f.DELETE %}<span hidden>{{ f.DELETE }}</span>{% endif %}<button type="button" class="btn btn--ghost btn--sm del-row" aria-label="Qatorni o'chirish"><svg class="i"><use href="#i-x"/></svg></button></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <template id="rowTpl">
+        {% with f=formset.empty_form %}
+        <tr class="item-row">
+          <td>{{ f.id }}{{ f.product }}</td>
+          <td>{{ f.quantity }}</td>
+          <td>{{ f.price }}</td>
+          <td class="line-total num">0</td>
+          <td class="del-cell"><span hidden>{{ f.DELETE }}</span><button type="button" class="btn btn--ghost btn--sm del-row" aria-label="Qatorni o'chirish"><svg class="i"><use href="#i-x"/></svg></button></td>
+        </tr>
+        {% endwith %}
+      </template>
+      <div class="totals">
+        <div><span class="muted">Oraliq summa</span><span class="num" id="subtotal">0</span></div>
+        <div><span class="muted">Chegirma</span><span class="num" id="discountView">0</span></div>
+        <div class="grand"><span>Jami</span><span class="num" id="grand">0 so'm</span></div>
+      </div>
+    </section>
+
+    <section class="card" style="align-self:start">
+      <div class="card__head"><h2>Buyurtma ma'lumotlari</h2></div>
+      <div class="card__body">
+        <div class="fields" style="grid-template-columns:1fr">
+          {% for field in form %}{% include "core/_field.html" %}{% endfor %}
+        </div>
+        {% if perms.core.add_customer %}<p class="small muted" style="margin:10px 0 0">Mijoz ro'yxatda yo'qmi? <a href="{% url 'customer_create' %}" style="color:var(--orange);font-weight:600">Yangi mijoz qo'shish</a></p>{% endif %}
+        <div class="form-actions">
+          <a class="btn btn--ghost" href="{% if order %}{{ order.get_absolute_url }}{% else %}{% url 'order_list' %}{% endif %}">Bekor qilish</a>
+          <button class="btn btn--primary" type="submit">Saqlash</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</form>
+{{ product_prices|json_script:"productPrices" }}
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const prices = JSON.parse(document.getElementById("productPrices").textContent);
+  const rows = document.getElementById("rows");
+  const tpl = document.getElementById("rowTpl");
+  const total = document.getElementById("id_items-TOTAL_FORMS");
+  const discount = document.getElementById("id_discount");
+  const fmt = (n) => Math.round(n).toLocaleString("ru-RU").replace(/ |,/g, " ");
+
+  function recalc() {
+    let sub = 0;
+    rows.querySelectorAll(".item-row:not([hidden])").forEach((tr) => {
+      const qty = +tr.querySelector("[name$='-quantity']").value || 0;
+      const price = +tr.querySelector("[name$='-price']").value || 0;
+      tr.querySelector(".line-total").textContent = fmt(qty * price);
+      sub += qty * price;
+    });
+    const disc = +(discount && discount.value) || 0;
+    document.getElementById("subtotal").textContent = fmt(sub);
+    document.getElementById("discountView").textContent = disc ? "−" + fmt(disc) : "0";
+    document.getElementById("grand").textContent = fmt(Math.max(sub - disc, 0)) + " so'm";
+  }
+
+  rows.addEventListener("change", (e) => {
+    if (e.target.matches("[name$='-product']")) {
+      const priceInput = e.target.closest("tr").querySelector("[name$='-price']");
+      const p = prices[e.target.value];
+      if (p !== undefined) priceInput.value = p;
+    }
+    recalc();
+  });
+  rows.addEventListener("input", recalc);
+  if (discount) discount.addEventListener("input", recalc);
+
+  rows.addEventListener("click", (e) => {
+    const btn = e.target.closest(".del-row");
+    if (!btn) return;
+    const tr = btn.closest("tr");
+    const del = tr.querySelector("[name$='-DELETE']");
+    if (del) del.checked = true;
+    tr.hidden = true;
+    recalc();
+  });
+
+  document.getElementById("addRow").addEventListener("click", () => {
+    const i = +total.value;
+    const html = tpl.innerHTML.replace(/__prefix__/g, i);
+    rows.insertAdjacentHTML("beforeend", html);
+    total.value = i + 1;
+    const qty = rows.lastElementChild.querySelector("[name$='-quantity']");
+    if (qty && !qty.value) qty.value = 1;
+    rows.lastElementChild.querySelector("select").focus();
+  });
+
+  recalc();
+})();
+</script>
+{% endblock %}

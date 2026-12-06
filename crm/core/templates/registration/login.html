@@ -1,0 +1,30 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kirish · IMax CRM</title>
+  <script>try { var t = localStorage.getItem("crm-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}</script>
+  <link rel="stylesheet" href="{% static 'core/crm.css' %}?v=2">
+</head>
+<body>
+<div class="login">
+  <form method="post" class="card login__card">{% csrf_token %}
+    <div class="brand"><span class="brand__logo">iM</span><span>IMax CRM<small>Mobile aksessuarlar</small></span></div>
+    <h1>Tizimga kirish</h1>
+    <p>Xodim login va parolingizni kiriting.</p>
+    {% if form.errors %}<ul class="messages"><li class="msg msg--error">Login yoki parol noto'g'ri.</li></ul>{% endif %}
+    <div class="field">
+      <label for="id_username">Login</label>
+      <input class="input" type="text" name="username" id="id_username" autocomplete="username" autofocus required value="{{ form.username.value|default:'' }}">
+    </div>
+    <div class="field">
+      <label for="id_password">Parol</label>
+      <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+    </div>
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="btn btn--primary btn--block" type="submit" style="margin-top:8px;padding:10px">Kirish</button>
+  </form>
+</div>
+</body>
+</html>

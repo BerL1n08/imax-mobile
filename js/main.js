@@ -257,7 +257,17 @@
     cartCount.classList.remove("bump"); void cartCount.offsetWidth; cartCount.classList.add("bump");
   }
 
-  function saveCart() { store.set("imax_cart", cartItems); renderCart(); }
+  function saveCart() { store.set("imax_cart", cartItems); renderCart(); updateFormCart(); }
+
+  // Aloqa formasida: savatdagi mahsulotlar ariza bilan birga yuborilishini ko'rsatish
+  function updateFormCart() {
+    const el = $("#formCart");
+    if (!el) return;
+    const count = cartItems.reduce((s, x) => s + x.qty, 0);
+    const total = cartItems.reduce((s, x) => s + x.qty * (PRODUCTS.find((p) => p.id === x.id) || { price: 0 }).price, 0);
+    el.hidden = !count;
+    el.textContent = count ? `🛒 Savatdagi ${count} ta mahsulot (${fmt(total)} so'm) ariza bilan birga yuboriladi.` : "";
+  }
 
   function renderCart() {
     const count = cartItems.reduce((s, x) => s + x.qty, 0);
@@ -303,6 +313,8 @@
     if (!cartItems.length) { toast("Avval savatga mahsulot qo'shing"); return; }
     closeCart();
     toast("Rahmat! Buyurtmani tasdiqlash uchun aloqa formasini to'ldiring");
+    $("#cTopic").value = "Buyurtma berish";
+    updateFormCart();
     setTimeout(() => $("#contact").scrollIntoView({ behavior: "smooth" }), 400);
   });
 
@@ -433,7 +445,9 @@
     phoneInput.value = "+" + p.join(" ");
   });
 
-  form.addEventListener("submit", (e) => {
+  updateFormCart();
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#cName");
     const nameOk = name.value.trim().length >= 2;
@@ -445,10 +459,39 @@
       formMsg.textContent = !nameOk ? "Iltimos, ismingizni kiriting." : "Telefon raqamni to'liq kiriting.";
       return;
     }
-    // TODO: bu yerda arizani serverga yoki Telegram botga yuborish kerak
-    formMsg.className = "form-msg ok";
-    formMsg.textContent = `Rahmat, ${name.value.trim()}! Arizangiz qabul qilindi. Tez orada bog'lanamiz.`;
-    form.reset();
+    // Arizani (savat bilan birga) IMax CRM ga yuborish
+    const submitBtn = form.querySelector("button[type=submit]");
+    const payload = {
+      name: name.value.trim(),
+      phone: phoneInput.value,
+      topic: $("#cTopic").value,
+      message: $("#cMsg").value.trim(),
+      cart: cartItems.map((x) => ({ id: x.id, qty: x.qty })),
+      website: form.elements.website ? form.elements.website.value : "",
+    };
+    submitBtn.disabled = true;
+    formMsg.className = "form-msg";
+    formMsg.textContent = "Yuborilmoqda...";
+    try {
+      const res = await fetch(form.dataset.api, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "server");
+      formMsg.className = "form-msg ok";
+      formMsg.textContent = `Rahmat, ${payload.name}! Arizangiz qabul qilindi. Tez orada bog'lanamiz.`;
+      form.reset();
+      if (payload.cart.length) { cartItems = []; saveCart(); }
+    } catch (err) {
+      formMsg.className = "form-msg err";
+      formMsg.textContent = err.message && err.message !== "server" && err.message !== "Failed to fetch"
+        ? err.message
+        : "Ariza yuborilmadi. Iltimos, qayta urinib ko'ring yoki +998 90 000 00 00 ga qo'ng'iroq qiling.";
+    } finally {
+      submitBtn.disabled = false;
+    }
   });
 
   /* ---------- Video modal ---------- */

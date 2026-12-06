@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}Mahsulotlar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Mahsulotlar va ombor</h1><p>Omborda {{ totals.units|num }} dona · tannarx bo'yicha {{ totals.value|som }}</p></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    {% if perms.core.add_category %}<a class="btn" href="{% url 'category_create' %}"><svg class="i"><use href="#i-plus"/></svg>Kategoriya</a>{% endif %}
+    {% if perms.core.add_product %}<a class="btn btn--primary" href="{% url 'product_create' %}"><svg class="i"><use href="#i-plus"/></svg>Yangi mahsulot</a>{% endif %}
+  </div>
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input class="input search" type="search" name="q" value="{{ q }}" placeholder="Nomi yoki artikul (SKU)">
+    <select class="input" name="cat" data-autosubmit>
+      <option value="">Barcha kategoriyalar</option>
+      {% for c in categories %}<option value="{{ c.slug }}"{% if cat == c.slug %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+    <div class="chips">
+      <a class="chip{% if not low %} on{% endif %}" href="{% qs low='' page='' %}">Hammasi</a>
+      <a class="chip{% if low %} on{% endif %}" href="{% qs low='1' page='' %}">Kam qolgan</a>
+    </div>
+    {% if low %}<input type="hidden" name="low" value="1">{% endif %}
+  </form>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Mahsulot</th><th class="hide-sm">Kategoriya</th><th class="r">Narxi</th><th class="r hide-sm">Tannarx</th><th class="r">Qoldiq</th><th></th></tr></thead>
+      <tbody>
+      {% for p in page %}
+        <tr{% if not p.is_active %} style="opacity:.55"{% endif %}>
+          <td><div class="cell-prod">{% if p.image_url %}<img class="thumb" src="{{ p.image_url }}" alt="" loading="lazy">{% else %}<span class="thumb"></span>{% endif %}<div><div style="font-weight:600">{{ p.name }}</div><div class="muted small">{{ p.sku }}{% if not p.is_active %} · sotuvda emas{% endif %}</div></div></div></td>
+          <td class="hide-sm">{{ p.category }}</td>
+          <td class="r num"><strong>{{ p.price|som }}</strong></td>
+          <td class="r num muted hide-sm">{{ p.cost_price|som }}</td>
+          <td class="r">{% if p.is_low_stock %}<span class="pill pill--low">{{ p.stock }}</span>{% else %}<span class="num">{{ p.stock }}</span>{% endif %}</td>
+          <td class="r">{% if perms.core.change_product %}<a class="btn btn--ghost btn--sm" href="{% url 'product_edit' p.pk %}" aria-label="Tahrirlash"><svg class="i"><use href="#i-edit"/></svg></a>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">Mahsulot topilmadi</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}

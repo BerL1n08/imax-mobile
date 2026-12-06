@@ -1,0 +1,88 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}IMax CRM{% endblock %} · IMax Mobile</title>
+  <script>
+    try { var t = localStorage.getItem("crm-theme"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="{% static 'core/crm.css' %}?v=2">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M5.5 5h13L21 13v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3h2.6l2.3 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L20.5 7H6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.5 3.3-5.5 6.5-5.5s5.9 2 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.8c1.7.8 2.8 2.6 3 5.2"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8M15 7h6v6"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 3h3.5l1.8 4.5-2.3 1.4a11 11 0 0 0 5.1 5.1l1.4-2.3L19 13.5V17a2 2 0 0 1-2 2A14 14 0 0 1 3 5a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+
+<div class="app" id="app">
+  <aside class="side" aria-label="Asosiy menyu">
+    <a class="brand" href="{% url 'dashboard' %}">
+      <span class="brand__logo">iM</span>
+      <span>IMax CRM<small>Mobile aksessuarlar</small></span>
+    </a>
+    {% with u=request.resolver_match.url_name %}
+    <nav class="nav">
+      <a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}"><svg class="i"><use href="#i-home"/></svg>Bosh sahifa</a>
+      {% if perms.core.view_lead %}
+      <a href="{% url 'lead_list' %}" class="{% if 'lead' in u %}active{% endif %}"><svg class="i"><use href="#i-inbox"/></svg>Lidlar{% if new_leads_count %}<span class="badge">{{ new_leads_count }}</span>{% endif %}</a>
+      {% endif %}
+      {% if perms.core.view_order %}
+      <a href="{% url 'order_list' %}" class="{% if 'order' in u %}active{% endif %}"><svg class="i"><use href="#i-cart"/></svg>Buyurtmalar</a>
+      {% endif %}
+      {% if perms.core.view_customer %}
+      <a href="{% url 'customer_list' %}" class="{% if 'customer' in u %}active{% endif %}"><svg class="i"><use href="#i-users"/></svg>Mijozlar</a>
+      {% endif %}
+      {% if perms.core.view_product %}
+      <a href="{% url 'product_list' %}" class="{% if 'product' in u or 'category' in u %}active{% endif %}"><svg class="i"><use href="#i-box"/></svg>Mahsulotlar</a>
+      {% endif %}
+      {% if user.is_staff %}
+      <div class="nav__sep"></div>
+      <a href="{% url 'admin:index' %}"><svg class="i"><use href="#i-gear"/></svg>Admin panel</a>
+      {% endif %}
+    </nav>
+    {% endwith %}
+    <div class="side__foot">
+      <div class="side__user">{{ user.get_full_name|default:user.username }}</div>
+      <div class="side__role">{% if user.is_superuser %}Bosh admin{% else %}{{ user.groups.all|join:", "|default:"Xodim" }}{% endif %}</div>
+      <div class="side__actions">
+        <button type="button" id="themeBtn" title="Kunduzgi / tungi rejim"><svg class="i"><use href="#i-moon"/></svg>Rejim</button>
+        <form method="post" action="{% url 'logout' %}" style="flex:1;display:flex">{% csrf_token %}
+          <button type="submit" style="flex:1"><svg class="i"><use href="#i-out"/></svg>Chiqish</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="content">
+    <header class="topbar">
+      <button class="menu-btn" id="menuBtn" aria-label="Menyuni ochish"><svg class="i" style="width:22px;height:22px"><use href="#i-menu"/></svg></button>
+      <a class="brand" href="{% url 'dashboard' %}"><span class="brand__logo">iM</span>IMax CRM</a>
+    </header>
+    <main class="main">
+      {% if messages %}
+      <ul class="messages">{% for m in messages %}<li class="msg msg--{{ m.tags }}">{{ m }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script src="{% static 'core/crm.js' %}?v=2"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

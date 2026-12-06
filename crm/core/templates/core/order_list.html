@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% load crm %}
+{% block title %}Buyurtmalar{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Buyurtmalar</h1><p>Sotuvlar va ularning holati</p></div>
+  {% if perms.core.add_order %}<a class="btn btn--primary" href="{% url 'order_create' %}"><svg class="i"><use href="#i-plus"/></svg>Yangi buyurtma</a>{% endif %}
+</div>
+<section class="card">
+  <form class="toolbar" method="get">
+    <input class="input search" type="search" name="q" value="{{ q }}" placeholder="Raqam, mijoz ismi yoki telefon">
+    <div class="chips">
+      <a class="chip{% if not status %} on{% endif %}" href="{% qs status='' page='' %}">Barchasi</a>
+      {% for v, l in statuses %}<a class="chip{% if status == v %} on{% endif %}" href="{% qs status=v page='' %}">{{ l }}</a>{% endfor %}
+    </div>
+    {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  </form>
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr><th>Raqam</th><th>Mijoz</th><th class="hide-sm">To'lov</th><th>Holati</th><th class="r">Summa</th><th class="r hide-sm">Sana</th></tr></thead>
+      <tbody>
+      {% for o in page %}
+        <tr>
+          <td><a class="link num" href="{{ o.get_absolute_url }}">{{ o.number }}</a></td>
+          <td>{{ o.customer.full_name }}<div class="muted small num">{{ o.customer.phone_display }}</div></td>
+          <td class="hide-sm">{{ o.get_payment_method_display }}{% if o.is_paid %} <span class="pill pill--paid">to'langan</span>{% endif %}</td>
+          <td><span class="pill pill--{{ o.status }}">{{ o.get_status_display }}</span></td>
+          <td class="r num"><strong>{{ o.total|som }}</strong></td>
+          <td class="r muted small num hide-sm">{{ o.created_at|date:"d.m.Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="empty">Buyurtma topilmadi</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "core/_pager.html" %}
+</section>
+{% endblock %}
