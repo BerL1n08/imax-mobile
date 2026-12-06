@@ -447,6 +447,14 @@
 
   updateFormCart();
 
+  // Yangi ariza yozila boshlaganda oldingi "Rahmat..." yoki xato xabarini o'chirish
+  form.addEventListener("input", () => {
+    if (formMsg.textContent && !form.querySelector("button[type=submit]").disabled) {
+      formMsg.className = "form-msg";
+      formMsg.textContent = "";
+    }
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = $("#cName");
