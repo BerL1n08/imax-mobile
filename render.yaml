@@ -1,4 +1,13 @@
-# Render Blueprint: IMax CRM (Django). Baza — Supabase PostgreSQL (DATABASE_URL ni Render'da kiritasiz).
+# Render Blueprint: IMax CRM (Django) + Render PostgreSQL.
+# Maxfiy qiymatlar (baza ulanishi, Django kaliti, admin paroli) Render tomonidan avtomatik yaratiladi.
+# Admin paroli: Render Dashboard → imax-crm → Environment → DJANGO_SUPERUSER_PASSWORD.
+databases:
+  - name: imax-crm-db
+    plan: free
+    region: frankfurt
+    databaseName: imax_crm
+    user: imax
+
 services:
   - type: web
     name: imax-crm
@@ -20,18 +29,18 @@ services:
         value: "0"
       - key: DJANGO_SECRET_KEY
         generateValue: true
-      - key: DATABASE_SSL
-        value: "1"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: imax-crm-db
+          property: connectionString
       - key: CRM_BEHIND_PROXY
         value: "1"
       - key: CRM_SITE_ORIGINS
         value: https://berl1n08.github.io
-      - key: DATABASE_URL
-        sync: false
       - key: DJANGO_SUPERUSER_USERNAME
         value: admin
       - key: DJANGO_SUPERUSER_PASSWORD
-        sync: false
+        generateValue: true
       - key: TELEGRAM_BOT_TOKEN
         sync: false
       - key: TELEGRAM_CHAT_ID
