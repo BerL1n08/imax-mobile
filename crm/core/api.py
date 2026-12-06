@@ -15,11 +15,16 @@ RATE_WINDOW = 10 * 60      # ... 10 daqiqada
 
 
 def client_ip(request):
-    """Nginx ortida ishlaganda haqiqiy IP X-Real-IP sarlavhasida keladi."""
+    """Proksi ortida haqiqiy IP: Cloudflare/Render (CF-Connecting-IP), nginx (X-Real-IP),
+    yoki X-Forwarded-For dagi oxirgi (proksi o'zi qo'shgan) manzil."""
     if settings.CRM_BEHIND_PROXY:
-        real = request.headers.get("X-Real-IP", "").strip()
-        if real:
-            return real
+        for header in ("CF-Connecting-IP", "X-Real-IP"):
+            value = request.headers.get(header, "").strip()
+            if value:
+                return value
+        forwarded = [x.strip() for x in request.headers.get("X-Forwarded-For", "").split(",") if x.strip()]
+        if forwarded:
+            return forwarded[-1]
     return request.META.get("REMOTE_ADDR", "")
 
 

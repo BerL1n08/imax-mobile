@@ -217,3 +217,32 @@ class ProxyIpTests(BaseCase):
             self.assertEqual(post("1.1.1.1").status_code, 201)
         self.assertEqual(post("1.1.1.1").status_code, 429)
         self.assertEqual(post("2.2.2.2").status_code, 201)  # boshqa mijoz bloklanmaydi
+
+
+class DeployCommandsTests(TestCase):
+    def test_seed_catalog_is_idempotent(self):
+        from django.core.management import call_command
+        call_command("seed_catalog", verbosity=0)
+        call_command("seed_catalog", verbosity=0)
+        self.assertEqual(Product.objects.count(), 12)
+        self.assertEqual(Product.objects.get(site_id=8).cost_price, 0)
+
+    def test_ensure_admin_uses_env_once(self):
+        import os
+        from unittest import mock
+        from django.core.management import call_command
+        with mock.patch.dict(os.environ, {"DJANGO_SUPERUSER_USERNAME": "boss",
+                                          "DJANGO_SUPERUSER_PASSWORD": "x-Very-Long-pass-1"}):
+            call_command("ensure_admin", verbosity=0)
+            call_command("ensure_admin", verbosity=0)
+        self.assertEqual(User.objects.filter(is_superuser=True).count(), 1)
+        self.assertTrue(User.objects.get(username="boss").check_password("x-Very-Long-pass-1"))
+
+    @override_settings(CRM_BEHIND_PROXY=True)
+    def test_client_ip_prefers_cloudflare_header(self):
+        from django.test import RequestFactory
+        from .api import client_ip
+        rf = RequestFactory()
+        self.assertEqual(client_ip(rf.get("/", HTTP_CF_CONNECTING_IP="5.5.5.5",
+                                          HTTP_X_FORWARDED_FOR="1.1.1.1, 9.9.9.9")), "5.5.5.5")
+        self.assertEqual(client_ip(rf.get("/", HTTP_X_FORWARDED_FOR="1.1.1.1, 9.9.9.9")), "9.9.9.9")

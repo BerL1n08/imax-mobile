@@ -49,10 +49,16 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = env_list("DJANGO_CSRF_TRUSTED_ORIGINS")
 
+# Render o'zining manzilini shu o'zgaruvchida beradi (masalan imax-crm.onrender.com)
+RENDER_HOST = env("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOST:
+    ALLOWED_HOSTS.append(RENDER_HOST)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOST}")
+
 # Do'kon sayti qaysi manzillardan lid (ariza) yubora oladi
 CRM_SITE_ORIGINS = env_list("CRM_SITE_ORIGINS", "http://localhost:5500,http://127.0.0.1:5500")
 # CRM manzili (Telegram xabaridagi havola uchun), masalan https://crm.imaxmobile.uz
-CRM_BASE_URL = env("CRM_BASE_URL", "http://127.0.0.1:8000")
+CRM_BASE_URL = env("CRM_BASE_URL", f"https://{RENDER_HOST}" if RENDER_HOST else "http://127.0.0.1:8000")
 # Nginx ortida ishlayaptimi (haqiqiy IP X-Real-IP dan olinadi)
 CRM_BEHIND_PROXY = env_bool("CRM_BEHIND_PROXY", False)
 
@@ -106,6 +112,7 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}", conn_max_age=60, conn_health_checks=True,
+        ssl_require=env_bool("DATABASE_SSL", False),
     )
 }
 
